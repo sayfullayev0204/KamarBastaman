@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Barcha kategoriyalar</h2>
+<div class="accordion" id="catAccordion">
+    {% for cat in main_categories %}
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ cat.id }}">
+                <i class="fas {{ cat.icon|default:'fa-folder' }} me-2"></i> {{ cat.name }}
+            </button>
+        </h2>
+        <div id="collapse{{ cat.id }}" class="accordion-collapse collapse" data-bs-parent="#catAccordion">
+            <div class="accordion-body">
+                <ul class="list-group">
+                    {% for sub in cat.subcategories.all %}
+                    <li class="list-group-item">
+                        <a href="{% url 'service_list' %}?subcategory={{ sub.id }}">{{ sub.name }}</a>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Subkategoriyalar mavjud emas</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

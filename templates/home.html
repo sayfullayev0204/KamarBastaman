@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(120deg, #2563eb10 0%, #7c3aed10 100%);
+        border-radius: 2rem;
+        padding: 3rem 2rem;
+        margin-bottom: 3rem;
+    }
+    .service-card {
+        background: var(--card-bg);
+        border-radius: 1.2rem;
+        padding: 1.5rem;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        border: 1px solid var(--border-color);
+        height: 100%;
+    }
+    .service-card:hover { transform: translateY(-4px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+    .price-badge {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2563eb;
+    }
+    .category-chip {
+        background: var(--bg-surface);
+        border-radius: 2rem;
+        padding: 0.4rem 1rem;
+        font-size: 0.9rem;
+        display: inline-block;
+        margin: 0.2rem;
+        cursor: pointer;
+        transition: 0.2s;
+        border: 1px solid var(--border-color);
+    }
+    .category-chip.active {
+        background: #2563eb;
+        color: white;
+        border-color: #2563eb;
+    }
+    .rating-star {
+        color: #fbbf24;
+    }
+    .filter-sidebar {
+        background: var(--bg-surface);
+        border-radius: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--border-color);
+    }
+    @media (max-width: 768px) {
+        .hero-section { padding: 2rem 1rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero qismi -->
+<section class="hero-section text-center">
+    <h1 class="display-4 fw-bold mb-3">O‘z ko‘nikmalaringizni pulga aylantiring</h1>
+    <p class="lead mb-4">Freelancer bo‘lib, har oyda $5000 va undan ko‘p ishlab oling. Hali ko‘nikmasiz? Hech muammo, biz 10,000+ freelancerga o‘qishga yordam berdik.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="#" class="btn btn-primary btn-lg px-4">Xizmatni yaratish</a>
+        <a href="#" class="btn btn-outline-primary btn-lg px-4">Ko‘proq bilish</a>
+    </div>
+</section>
+
+<!-- Kategoriyalar va qidiruv (filtr) -->
+<div class="row mb-5">
+    <div class="col-md-3">
+        <div class="filter-sidebar">
+            <h5 class="fw-bold mb-3"><i class="fas fa-sliders-h"></i> Kategoriya</h5>
+            <div class="mb-4">
+                <a href="#" class="category-chip active">Barchasi</a>
+                <a href="#" class="category-chip">Dizayn</a>
+                <a href="#" class="category-chip">Yozish</a>
+                <a href="#" class="category-chip">Dasturlash</a>
+                <a href="#" class="category-chip">Marketing</a>
+                <a href="#" class="category-chip">Video tahrirlash</a>
+                <a href="#" class="category-chip">Muammoli qo‘ng‘iroq</a>
+            </div>
+            <h5 class="fw-bold mb-3">Narxi</h5>
+            <div class="d-flex gap-2 align-items-center">
+                <input type="range" class="form-range" min="0" max="1000" step="10" value="500">
+                <span class="small">$0 - $1000</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold">Xizmatlar</h3>
+            <p>8 ta xizmat topildi</p>
+        </div>
+        <div class="row g-4">
+            <!-- Statik xizmatlar misol (keyinchalik dinamik) -->
+            <div class="col-md-6">
+                <div class="service-card">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="fw-bold">Zamonaviy veb-sayt dizayn</h5>
+                        <span class="price-badge">$2500</span>
+                    </div>
+                    <p class="text-secondary small">Responsive, modern va intuitiv veb-sayt dizayni</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rating-star">★★★★★</div> <span>4.9 (1200)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="service-card">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="fw-bold">Logotar tayyorlash</h5>
+                        <span class="price-badge">$1800</span>
+                    </div>
+                    <p class="text-secondary small">Nishani o‘z biznesingizga mos logo</p>
+                    <div class="d-flex align-items-center gap-2"><div class="rating-star">★★★★★</div> 4.8 (890)</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="service-card">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="fw-bold">Social media kontenti</h5>
+                        <span class="price-badge">$2100</span>
+                    </div>
+                    <p class="text-secondary small">Instagram, Facebook, TikTok uchun kreativ kontent</p>
+                    <div class="d-flex align-items-center gap-2"><div class="rating-star">★★★★★</div> 4.7 (650)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Xizmat turlari (narxli kartochkalar) -->
+<div class="mb-5">
+    <h2 class="text-center fw-bold mb-4">Qo‘l bilan yaratilgan xizmatlar</h2>
+    <div class="row g-4">
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-paint-brush fa-2x mb-2 text-primary"></i><h5>Dizayn</h5><p class="price-badge">2500 so‘m</p></div></div>
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-code fa-2x mb-2 text-primary"></i><h5>Dasturlash</h5><p class="price-badge">3200 so‘m</p></div></div>
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-pen-fancy fa-2x mb-2 text-primary"></i><h5>Yozish</h5><p class="price-badge">1800 so‘m</p></div></div>
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-chart-line fa-2x mb-2 text-primary"></i><h5>Marketing</h5><p class="price-badge">2100 so‘m</p></div></div>
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-video fa-2x mb-2 text-primary"></i><h5>Video tahrirlash</h5><p class="price-badge">900 so‘m</p></div></div>
+        <div class="col-md-4"><div class="service-card text-center"><i class="fas fa-headset fa-2x mb-2 text-primary"></i><h5>Muammoli qo‘ng‘iroq</h5><p class="price-badge">650 so‘m</p></div></div>
+    </div>
+</div>
+
+<!-- Eng mashhur xizmatlar (kartochkalar) -->
+<div class="mb-5">
+    <h2 class="text-center fw-bold mb-4">Eng mashhur xizmatlar</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="service-card">
+                <h5>Alex Designer</h5>
+                <p class="fw-bold">Creative Studio</p>
+                <p class="text-secondary">Zamonaviy veb-sayt dizayn</p>
+                <div class="d-flex justify-content-between"><span>⭐ 4.9</span><span class="price-badge">2500$</span></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="service-card">
+                <h5>Social Expert</h5>
+                <p class="fw-bold">Marketing guruhi</p>
+                <p class="text-secondary">Sosyal media kontenti</p>
+                <div class="d-flex justify-content-between"><span>⭐ 4.8</span><span class="price-badge">2100$</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

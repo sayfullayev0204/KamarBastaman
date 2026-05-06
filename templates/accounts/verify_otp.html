@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kodni tasdiqlash - Kamarbastaman.uz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .otp-card {
+            border-radius: 1.5rem;
+            border: none;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        .otp-header {
+            background: linear-gradient(135deg, #10b981, #059669);
+            padding: 1.5rem;
+            text-align: center;
+            color: white;
+        }
+        .otp-header i {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+        .otp-header h4 {
+            font-weight: 700;
+            margin: 0;
+        }
+        .otp-body {
+            padding: 2rem;
+        }
+        .otp-input-group {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 1.5rem 0;
+        }
+        .otp-digit {
+            width: 60px;
+            height: 70px;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            background: white;
+            transition: 0.2s;
+        }
+        .otp-digit:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            outline: none;
+        }
+        .btn-verify {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            border-radius: 2rem;
+            padding: 0.9rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: 0.2s;
+        }
+        .btn-verify:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+        .resend-link {
+            color: #10b981;
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .resend-link:hover {
+            text-decoration: underline;
+        }
+        .phone-number {
+            font-weight: 600;
+            color: #1f2937;
+            background: #f3f4f6;
+            display: inline-block;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 576px) {
+            .otp-digit { width: 45px; height: 55px; font-size: 1.5rem; }
+            .otp-body { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-11">
+                <div class="otp-card">
+                    <div class="otp-header">
+                        <i class="fas fa-envelope-open-text"></i>
+                        <h4>Kodni tasdiqlash</h4>
+                        <p class="mb-0 small opacity-75">6 xonali kodni kiriting</p>
+                    </div>
+                    <div class="otp-body">
+                        <div class="text-center mb-3">
+                            <span class="phone-number"><i class="fas fa-phone-alt me-1"></i> {{ phone }}</span>
+                            <p class="text-muted mt-2 small">raqamiga SMS yuborildi</p>
+                        </div>
+
+                        <form method="POST" id="otpForm">
+                            {% csrf_token %}
+                            <div class="otp-input-group" id="otpContainer">
+                                <input type="text" maxlength="1" class="otp-digit" id="digit1" autofocus>
+                                <input type="text" maxlength="1" class="otp-digit" id="digit2">
+                                <input type="text" maxlength="1" class="otp-digit" id="digit3">
+                                <input type="text" maxlength="1" class="otp-digit" id="digit4">
+                                <input type="text" maxlength="1" class="otp-digit" id="digit5">
+                                <input type="text" maxlength="1" class="otp-digit" id="digit6">
+                            </div>
+                            <input type="hidden" name="code" id="hiddenCode">
+                            <button type="submit" class="btn btn-verify w-100">
+                                <i class="fas fa-check-circle me-2"></i> Tasdiqlash
+                            </button>
+                        </form>
+
+                        <div class="text-center mt-4">
+                            <a href="{% url 'phone_login' %}" class="text-decoration-none me-3">
+                                <i class="fas fa-arrow-left"></i> Raqamni o‘zgartirish
+                            </a>
+                            <span id="resendLink" class="resend-link ms-3">
+                                <i class="fas fa-redo-alt"></i> Qayta yuborish
+                            </span>
+                            <div id="timerMessage" class="small text-muted mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 6 xonali OTP inputlarini boshqarish
+        const inputs = document.querySelectorAll('.otp-digit');
+        const form = document.getElementById('otpForm');
+        const hiddenCode = document.getElementById('hiddenCode');
+
+        // Avtomatik fokus va kod yig'ish
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < 5) {
+                    inputs[index + 1].focus();
+                }
+                updateHiddenCode();
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && index > 0 && !e.target.value) {
+                    inputs[index - 1].focus();
+                }
+            });
+            input.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const paste = (e.clipboardData || window.clipboardData).getData('text');
+                const digits = paste.replace(/\D/g, '').slice(0, 6);
+                for (let i = 0; i < digits.length; i++) {
+                    if (inputs[i]) inputs[i].value = digits[i];
+                }
+                updateHiddenCode();
+                if (digits.length === 6) {
+                    form.submit();
+                } else if (digits.length > 0) {
+                    inputs[Math.min(digits.length, 5)].focus();
+                }
+            });
+        });
+
+        function updateHiddenCode() {
+            let code = '';
+            inputs.forEach(inp => code += inp.value);
+            hiddenCode.value = code;
+        }
+
+        // Qayta yuborish funksiyasi (backendga so‘rov)
+        const resendBtn = document.getElementById('resendLink');
+        let timer = 60;
+        let timerInterval;
+        const timerMsg = document.getElementById('timerMessage');
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timer = 60;
+            resendBtn.style.pointerEvents = 'none';
+            resendBtn.style.opacity = '0.5';
+            timerInterval = setInterval(() => {
+                timer--;
+                timerMsg.innerText = `Yangi kod ${timer} soniyadan keyin yuboriladi`;
+                if (timer <= 0) {
+                    clearInterval(timerInterval);
+                    resendBtn.style.pointerEvents = 'auto';
+                    resendBtn.style.opacity = '1';
+                    timerMsg.innerText = '';
+                }
+            }, 1000);
+        }
+
+
+        startTimer(); // sahifa yuklanganda timer boshlansin
+    </script>
+</body>
+</html>

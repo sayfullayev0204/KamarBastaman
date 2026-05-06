@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                {% if service.images.first %}
+                    <img src="{{ service.images.first.image.url }}" class="card-img-top" style="max-height: 350px; object-fit: cover;">
+                {% endif %}
+                <div class="card-body">
+                    <h2>{{ service.title }}</h2>
+                    <p class="text-muted">
+                        <i class="fas fa-tag"></i> {{ service.category.name }} → {{ service.subcategory.name }}
+                    </p>
+                    <p>{{ service.description|linebreaks }}</p>
+                    <h3 class="text-primary">{{ service.price }} so‘m</h3>
+                    <p><i class="fas fa-map-marker-alt"></i> {{ service.address|default:"Manzil ko‘rsatilmagan" }}</p>
+                    <p><i class="fas fa-eye"></i> Ko‘rishlar: {{ service.views }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">Aloqa ma’lumotlari</div>
+                <div class="card-body">
+                    {% if service.contact_phone %}
+                        <p><i class="fas fa-phone"></i> <a href="tel:{{ service.contact_phone }}">{{ service.contact_phone }}</a></p>
+                    {% endif %}
+                    {% if service.contact_telegram %}
+                        <p><i class="fab fa-telegram"></i> <a href="https://t.me/{{ service.contact_telegram }}" target="_blank">@{{ service.contact_telegram }}</a></p>
+                    {% endif %}
+                    {% if service.contact_whatsapp %}
+                        <p><i class="fab fa-whatsapp"></i> <a href="https://wa.me/{{ service.contact_whatsapp }}" target="_blank">WhatsApp</a></p>
+                    {% endif %}
+                    {% if not service.contact_phone and not service.contact_telegram and not service.contact_whatsapp %}
+                        <p class="text-muted">Aloqa ma’lumotlari mavjud emas.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if user.is_authenticated %}
+                <!-- Ro‘yxatdan o‘tgan foydalanuvchi uchun oddiy chat tugmasi (xizmat egasiga yuborish) -->
+                <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#authChatModal">
+                    <i class="fas fa-comments"></i> Xizmatchi bilan chat
+                </button>
+                <!-- Modal – ro‘yxatdan o‘tgan foydalanuvchi uchun (mavjud) -->
+                <div class="modal fade" id="authChatModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">Xizmatchi bilan suhbat</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="authChatMessages" style="height: 350px; overflow-y: auto; border:1px solid #ddd; padding:10px;"></div>
+                                <div class="input-group mt-2">
+                                    <input type="text" id="authMessage" class="form-control" placeholder="Xabar...">
+                                    <button id="authSendBtn" class="btn btn-primary">Yuborish</button>
+                                    <button id="authLocationBtn" class="btn btn-secondary">📍</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <!-- Anonim foydalanuvchi uchun ism, familiya, telefon kiritish formasi -->
+                <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#guestChatModal">
+                    <i class="fas fa-comments"></i> Xizmatchi bilan chat
+                </button>
+                <div class="modal fade" id="guestChatModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">Xizmatchi bilan suhbat</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="guestInfoForm">
+                                    <input type="text" class="form-control mb-2" id="guestFirstName" placeholder="Ism *" required>
+                                    <input type="text" class="form-control mb-2" id="guestLastName" placeholder="Familiya *" required>
+                                    <input type="tel" class="form-control mb-2" id="guestPhone" placeholder="Telefon raqam *" required>
+                                    <button class="btn btn-primary" id="startGuestChatBtn">Chatni boshlash</button>
+                                </div>
+                                <div id="guestChatArea" style="display: none;">
+                                    <div id="guestMessages" style="height: 350px; overflow-y: auto; border:1px solid #ddd; padding:10px;"></div>
+                                    <div class="input-group mt-2">
+                                        <input type="text" id="guestMessageInput" class="form-control" placeholder="Xabar...">
+                                        <button id="guestSendBtn" class="btn btn-primary">Yuborish</button>
+                                        <button id="guestLocationBtn" class="btn btn-secondary">📍</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    let serviceId = {{ service.id }};
+
+    // Ro‘yxatdan o‘tgan foydalanuvchi chat logikasi (qisqartirilgan – aslida send endpoint bilan ishlaydi)
+    {% if user.is_authenticated %}
+        function sendAuthMessage(msg, isLoc=false, lat=null, lon=null) {
+            $.post('/service/api/send-message/' + serviceId + '/', {
+                message: msg,
+                is_location: isLoc,
+                latitude: lat,
+                longitude: lon,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            }).done(() => {
+                $('#authMessage').val('');
+                loadAuthMessages();
+            }).fail(() => alert('Xabar yuborilmadi'));
+        }
+        function loadAuthMessages() {
+            $.get('/service/api/get-messages/' + serviceId + '/', function(data) {
+                let html = '';
+                data.messages.forEach(m => {
+                    let cls = (m.sender_id == {{ user.id }}) ? 'sent' : 'received';
+                    html += `<div class="${cls}" style="margin-bottom:8px;"><strong>${m.sender_name}:</strong> ${m.message}<br><small>${m.created_at}</small></div>`;
+                });
+                $('#authChatMessages').html(html || 'Xabarlar yo‘q');
+            });
+        }
+        $('#authSendBtn').click(() => sendAuthMessage($('#authMessage').val()));
+        $('#authLocationBtn').click(() => {
+            if(navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => sendAuthMessage('', true, pos.coords.latitude, pos.coords.longitude));
+        });
+        $('#authChatModal').on('shown.bs.modal', loadAuthMessages);
+    {% else %}
+        // Mehmon uchun
+        let guestFullName = '', guestPhone = '';
+        $('#startGuestChatBtn').click(function() {
+            let fn = $('#guestFirstName').val().trim();
+            let ln = $('#guestLastName').val().trim();
+            let ph = $('#guestPhone').val().trim();
+            if (!fn || !ln || !ph) { alert("Ism, familiya va telefon raqam to‘liq kiriting"); return; }
+            guestFullName = fn + ' ' + ln;
+            guestPhone = ph;
+            $('#guestInfoForm').hide();
+            $('#guestChatArea').show();
+        });
+        function sendGuestMessage(msg, isLoc=false, lat=null, lon=null) {
+            $.post('/service/api/send-message/' + serviceId + '/', {
+                guest_name: guestFullName,
+                guest_phone: guestPhone,
+                message: msg,
+                is_location: isLoc,
+                latitude: lat,
+                longitude: lon
+            }).done(() => {
+                $('#guestMessageInput').val('');
+                // xabarni o‘z chat oynasida ko‘rsatish (ixtiyoriy)
+                $('#guestMessages').append(`<div><strong>Siz:</strong> ${msg} <small>${new Date().toLocaleTimeString()}</small></div>`);
+            }).fail(() => alert('Xabar yuborilmadi'));
+        }
+        $('#guestSendBtn').click(() => sendGuestMessage($('#guestMessageInput').val()));
+        $('#guestLocationBtn').click(() => {
+            if(navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => sendGuestMessage('', true, pos.coords.latitude, pos.coords.longitude));
+        });
+    {% endif %}
+</script>
+
+<style>
+    .sent { background-color: #0d6efd; color: white; padding: 6px 12px; border-radius: 18px 18px 0 18px; margin-bottom: 10px; max-width: 70%; align-self: flex-end; }
+    .received { background-color: #e9ecef; color: #000; padding: 6px 12px; border-radius: 18px 18px 18px 0; margin-bottom: 10px; max-width: 70%; }
+    #authChatMessages, #guestMessages { display: flex; flex-direction: column; background: #f8f9fa; }
+</style>
+{% endblock %}

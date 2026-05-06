@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --reg-bg: var(--bg-body);
+        --reg-card: var(--card-bg);
+        --reg-border: var(--border-color);
+        --reg-primary: #2563eb;
+        --reg-success: #10b981;
+    }
+    .reg-container {
+        padding: 2rem 0;
+    }
+    .reg-card {
+        background: var(--reg-card);
+        border: 1px solid var(--reg-border);
+        border-radius: 2rem;
+        box-shadow: 0 20px 35px -10px rgba(0,0,0,0.1);
+        overflow: hidden;
+        transition: transform 0.2s;
+    }
+    .reg-header {
+        background: linear-gradient(135deg, var(--reg-primary), #4f46e5);
+        padding: 1.8rem 2rem;
+        color: white;
+    }
+    .reg-header h3 {
+        font-weight: 700;
+        margin: 0;
+        font-size: 1.6rem;
+    }
+    .reg-header p {
+        opacity: 0.9;
+        margin: 0;
+    }
+    .reg-body {
+        padding: 2rem;
+    }
+    .section-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--reg-primary);
+        display: inline-block;
+        color: var(--text-primary);
+    }
+    .form-group {
+        margin-bottom: 1.2rem;
+    }
+    .form-group label {
+        font-weight: 500;
+        margin-bottom: 0.4rem;
+        display: block;
+        color: var(--text-primary);
+    }
+    .form-control, .form-select, textarea {
+        background: var(--bg-body);
+        border: 1px solid var(--reg-border);
+        border-radius: 1rem;
+        padding: 0.7rem 1rem;
+        color: var(--text-primary);
+        transition: 0.2s;
+    }
+    .form-control:focus, .form-select:focus, textarea:focus {
+        border-color: var(--reg-primary);
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
+        outline: none;
+    }
+    .checkbox-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 0.6rem;
+        background: var(--bg-surface);
+        padding: 1rem;
+        border-radius: 1rem;
+        border: 1px solid var(--reg-border);
+    }
+    .checkbox-grid .form-check {
+        margin: 0;
+        padding: 0.2rem 0;
+    }
+    .checkbox-grid .form-check-input {
+        margin-right: 0.5rem;
+        cursor: pointer;
+    }
+    .checkbox-grid .form-check-label {
+        cursor: pointer;
+        font-weight: normal;
+    }
+    .switch-wrapper {
+        background: var(--bg-surface);
+        border-radius: 1.5rem;
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        border: 1px solid var(--reg-border);
+    }
+    .form-switch .form-check-input {
+        width: 3rem;
+        height: 1.5rem;
+        margin: 0;
+        background-color: #cbd5e1;
+        border-color: #cbd5e1;
+    }
+    .form-switch .form-check-input:checked {
+        background-color: var(--reg-primary);
+        border-color: var(--reg-primary);
+    }
+    .btn-reg {
+        background: linear-gradient(135deg, var(--reg-primary), #4f46e5);
+        border: none;
+        border-radius: 2rem;
+        padding: 0.8rem 2rem;
+        font-weight: 600;
+        transition: 0.2s;
+    }
+    .btn-reg:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(37,99,235,0.3);
+    }
+    .invalid-feedback {
+        font-size: 0.8rem;
+        margin-top: 0.3rem;
+    }
+    @media (max-width: 768px) {
+        .reg-body { padding: 1.5rem; }
+        .checkbox-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container reg-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10">
+            <div class="reg-card">
+                <div class="reg-header">
+                    <h3><i class="fas fa-user-plus me-2"></i> Ro‘yxatdan o‘tishni yakunlash</h3>
+                    <p>Shaxsiy ma’lumotlaringizni to‘ldiring va platformadan to‘liq foydalaning</p>
+                </div>
+                <div class="reg-body">
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger mb-4">{{ form.non_field_errors }}</div>
+                    {% endif %}
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Shaxsiy ma'lumotlar -->
+                        <div class="section-title">Shaxsiy ma’lumotlar</div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ form.first_name.label }} *</label>
+                                    {{ form.first_name }}
+                                    {% if form.first_name.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.first_name.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>{{ form.last_name.label }} *</label>
+                                    {{ form.last_name }}
+                                    {% if form.last_name.errors %}
+                                        <div class="invalid-feedback d-block">{{ form.last_name.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Otasining ismi</label>
+                                    {{ form.middle_name }}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label><i class="fas fa-map-marker-alt me-1"></i> Manzil</label>
+                                    {{ form.address }}
+                                    <small class="text-muted">Ko‘cha, uy, shahar, viloyat</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mutaxassislik yo'nalishlari -->
+                        <div class="section-title">Mutaxassislik yo‘nalishlari</div>
+                        <div class="mb-4">
+                            <div class="checkbox-grid">
+                                {% for category in form.categories.field.queryset %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="categories" value="{{ category.id }}" id="cat_{{ category.id }}"
+                                        {% if category.id in form.categories.value %}checked{% endif %}>
+                                    <label class="form-check-label" for="cat_{{ category.id }}">
+                                        {{ category.name }}
+                                    </label>
+                                </div>
+                                {% empty %}
+                                <div class="alert alert-info mb-0">Hozircha hech qanday kategoriya mavjud emas.</div>
+                                {% endfor %}
+                            </div>
+                            <small class="text-muted">Bir nechta yo‘nalish tanlash mumkin (ixtiyoriy)</small>
+                            {% if form.categories.errors %}
+                                <div class="text-danger small">{{ form.categories.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Rejim switcher -->
+                        <div class="switch-wrapper mb-4">
+                            <div>
+                                <strong><i class="fas fa-briefcase"></i> Mutaxassis rejimi</strong>
+                                <p class="small text-muted mb-0">Xizmat ko‘rsatuvchi sifatida ro‘yxatdan o‘tish</p>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_specialist" id="is_specialist">
+                                <label class="form-check-label" for="is_specialist">Yoqish</label>
+                            </div>
+                        </div>
+
+                        <!-- Specialist profili (dastlab yashirin) -->
+                        <div id="specialistFields" style="display: none;">
+                            <div class="section-title">Mutaxassis profili</div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label>Asosiy mutaxassislik</label>
+                                        {{ specialist_form.specialty }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Tajriba (yil)</label>
+                                        {{ specialist_form.experience_years }}
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label>O‘zim haqimda</label>
+                                        {{ specialist_form.about_me }}
+                                        <small class="text-muted">Qisqacha tajribangiz, ishlaringiz</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a href="{% url 'phone_login' %}" class="btn btn-outline-secondary px-4"><i class="fas fa-arrow-left"></i> Orqaga</a>
+                            <button type="submit" class="btn btn-reg px-5"><i class="fas fa-save me-2"></i> Saqlash</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const specialistCheckbox = document.getElementById('is_specialist');
+        const specialistDiv = document.getElementById('specialistFields');
+        function toggleSpecialist() {
+            specialistDiv.style.display = specialistCheckbox.checked ? 'block' : 'none';
+        }
+        specialistCheckbox.addEventListener('change', toggleSpecialist);
+        toggleSpecialist();
+    });
+</script>
+{% endblock %}

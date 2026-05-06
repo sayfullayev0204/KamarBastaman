@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Chap tomon: Mutaxassis profili forması -->
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user-md"></i> Mutaxassis profili</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'portfolio_edit' %}">
+                        {% csrf_token %}
+                        <!-- Asosiy maydonlar -->
+                        <div class="mb-3">
+                            <label class="form-label">Asosiy mutaxassislik</label>
+                            {{ form.specialty }}
+                            {% if form.specialty.errors %}
+                                <div class="text-danger small">{{ form.specialty.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tajriba (yil)</label>
+                            {{ form.experience_years }}
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">O‘zim haqimda</label>
+                            {{ form.about_me }}
+                        </div>
+                        
+                        <!-- Kategoriyalar (bir nechta tanlash) -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Mutaxassislik yo‘nalishlaringiz</label>
+                            <div class="border p-3 rounded" style="max-height: 200px; overflow-y: auto;">
+                                {% for category in form.categories.field.queryset %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="categories" value="{{ category.id }}" id="cat_{{ category.id }}"
+                                            {% if category.id in form.categories.value %}checked{% endif %}>
+                                        <label class="form-check-label" for="cat_{{ category.id }}">
+                                            {{ category.name }}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            {% if form.categories.errors %}
+                                <div class="text-danger small">{{ form.categories.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Bir nechta yo‘nalish tanlashingiz mumkin</div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">Yangilash</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- O‘ng tomon: Portfolio rasmlari va xizmatlar -->
+        <div class="col-md-7">
+            <!-- Portfolio rasmlari -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <i class="fas fa-images"></i> Portfolio rasmlari
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" action="{% url 'upload_portfolio_image' %}">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <input type="file" name="image" class="form-control" accept="image/*" required>
+                            <button class="btn btn-success" type="submit"><i class="fas fa-upload"></i> Yuklash</button>
+                        </div>
+                    </form>
+                    <div class="row mt-3">
+                        {% for img in images %}
+                        <div class="col-4 mb-3 position-relative">
+                            <img src="{{ img.image.url }}" class="img-fluid rounded shadow-sm" style="height: 100px; object-fit: cover; width: 100%;">
+                            <form method="post" action="{% url 'delete_portfolio_image' img.id %}" class="position-absolute top-0 end-0">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-danger rounded-circle mt-1 me-1" style="width: 28px; height: 28px;">🗑</button>
+                            </form>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">Hali rasm yuklanmagan.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mening xizmatlarim -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-briefcase"></i> Mening xizmatlarim</span>
+                    <a href="{% url 'service_create' %}" class="btn btn-sm btn-light">+ Yangi xizmat</a>
+                </div>
+                <div class="card-body">
+                    {% for s in my_services %}
+                        <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ s.title }}</strong><br>
+                                <small>{{ s.price }} so‘m | {{ s.category.name }}</small>
+                            </div>
+                            <a href="{% url 'service_edit' s.id %}" class="btn btn-sm btn-outline-primary">Tahrirlash</a>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted">Siz hali xizmat joylamagansiz. <a href="{% url 'service_create' %}">Yangi xizmat joylash</a></p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

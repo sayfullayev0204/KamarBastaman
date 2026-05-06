@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    .chat-window {
+        height: 450px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+    }
+    .message {
+        max-width: 70%;
+        margin-bottom: 12px;
+        padding: 8px 14px;
+        border-radius: 18px;
+        clear: both;
+        word-wrap: break-word;
+    }
+    .sent {
+        background-color: #0d6efd;
+        color: white;
+        align-self: flex-end;
+        border-radius: 18px 18px 0 18px;
+    }
+    .received {
+        background-color: #e9ecef;
+        color: #212529;
+        align-self: flex-start;
+        border-radius: 18px 18px 18px 0;
+    }
+    .message small {
+        font-size: 0.7rem;
+        display: block;
+        margin-top: 4px;
+        opacity: 0.8;
+    }
+    .location-link {
+        cursor: pointer;
+        text-decoration: underline;
+        color: #0d6efd;
+    }
+</style>
+{% endblock %}
+{% block messages %}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                {% if is_guest %}
+                    <i class="fas fa-user-friends"></i> {{ guest_name }} (mehmon)
+                {% else %}
+                    <i class="fas fa-user"></i> {{ partner.get_full_name|default:partner.phone }}
+                {% endif %}
+            </h5>
+            <a href="{% url 'chat_list' %}" class="btn btn-sm btn-light">← Barcha chatlar</a>
+        </div>
+        <div class="card-body">
+            <div id="chatMessages" class="chat-window">
+                {% for msg in messages %}
+                    <div class="message {% if msg.sender == request.user %}sent{% else %}received{% endif %}">
+                        {% if msg.is_location %}
+                            <span class="location-link" data-lat="{{ msg.latitude }}" data-lon="{{ msg.longitude }}">
+                                <i class="fas fa-map-marker-alt"></i> Joylashuvni xaritada ko‘rish
+                            </span>
+                        {% else %}
+                            {{ msg.message }}
+                        {% endif %}
+                        <small>{{ msg.created_at|date:"H:i d.m.Y" }} | {{ msg.service.title }}</small>
+                    </div>
+                {% empty %}
+                    <div class="text-center text-muted">Hozircha xabarlar mavjud emas.</div>
+                {% endfor %}
+            </div>
+            <hr>
+            <div class="row g-2">
+                <div class="col-md-10">
+                    <input type="text" id="messageInput" class="form-control" placeholder="Xabar yozing...">
+                </div>
+                <div class="col-md-2">
+                    <button id="sendBtn" class="btn btn-primary w-100 mb-1">Yuborish</button>
+                    <button id="sendLocationBtn" class="btn btn-secondary w-100">📍 Lokatsiya</button>
+                </div>
+            </div>
+            <div id="statusMsg" class="small text-muted mt-2"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    let isGuest = {% if is_guest %}true{% else %}false{% endif %};
+    let receiverId = {% if not is_guest %}{{ partner.id }}{% else %}null{% endif %};
+    let guestPhone = {% if is_guest %}'{{ guest_phone }}'{% else %}null{% endif %};
+    let serviceId = {{ service_id|default:'null' }};
+    let currentUserId = {{ request.user.id }};
+    let pollInterval;
+
+    // Xabarlarni yuklash
+    function loadMessages() {
+        if (!serviceId) return;
+        $.ajax({
+            url: `/service/api/get-messages/${serviceId}/`,
+            method: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                let container = $('#chatMessages');
+                let messages = data.messages;
+                if (!messages || messages.length === 0) {
+                    container.html('<div class="text-center text-muted">Hozircha xabarlar yo‘q.</div>');
+                    return;
+                }
+                let html = '';
+                messages.forEach(msg => {
+                    let isSent = (msg.sender_id === currentUserId);
+                    let msgClass = isSent ? 'sent' : 'received';
+                    let content = msg.is_location ?
+                        `<span class="location-link" data-lat="${msg.latitude}" data-lon="${msg.longitude}">
+                            <i class="fas fa-map-marker-alt"></i> Joylashuvni xaritada ko‘rish
+                        </span>` :
+                        (msg.message || '');
+                    html += `
+                        <div class="message ${msgClass}">
+                            ${content}
+                            <small>${msg.created_at} | ${msg.service_title}</small>
+                        </div>
+                    `;
+                });
+                container.html(html);
+                container.scrollTop(container[0].scrollHeight);
+                attachLocationClicks();
+            },
+            error: function() { console.log('Xabarlarni yuklashda xatolik'); }
+        });
+    }
+
+    // Lokatsiya xabarlariga bosilganda Yandex xarita
+    function attachLocationClicks() {
+        $('.location-link').off('click').on('click', function() {
+            let lat = $(this).data('lat');
+            let lon = $(this).data('lon');
+            if (lat && lon) {
+                window.open(`https://yandex.uz/maps/?pt=${lon},${lat}&z=17&l=map`, '_blank');
+            }
+        });
+    }
+
+    // Xabar yuborish
+    function sendMessage(message, isLocation = false, lat = null, lon = null) {
+        if (!serviceId) {
+            $('#statusMsg').text('Xizmat ID topilmadi').css('color', 'red');
+            return;
+        }
+        if (!isLocation && (!message || message.trim() === '')) {
+            $('#statusMsg').text('Xabar matnini kiriting').css('color', 'red');
+            return;
+        }
+        let data = {
+            message: message,
+            is_location: isLocation,
+            latitude: lat,
+            longitude: lon,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        };
+        if (!isGuest) {
+            data.receiver_id = receiverId;
+        } else {
+            data.guest_name = "{{ guest_name }}";
+            data.guest_phone = guestPhone;
+        }
+        $.ajax({
+            url: `/service/api/send-message/${serviceId}/`,
+            method: 'POST',
+            data: data,
+            success: function() {
+                $('#messageInput').val('');
+                $('#statusMsg').text('');
+                loadMessages();  // darhol yangilash
+            },
+            error: function(xhr) {
+                let err = xhr.responseJSON?.error || 'Xabar yuborilmadi';
+                $('#statusMsg').text(err).css('color', 'red');
+            }
+        });
+    }
+
+    // Geolokatsiya yuborish
+    function sendLocation() {
+        if (!navigator.geolocation) {
+            $('#statusMsg').text('Geolokatsiya qo‘llab-quvvatlanmaydi').css('color', 'red');
+            return;
+        }
+        $('#statusMsg').text('Joylashuv aniqlanmoqda...').css('color', 'blue');
+        navigator.geolocation.getCurrentPosition(
+            (pos) => sendMessage('', true, pos.coords.latitude, pos.coords.longitude),
+            () => $('#statusMsg').text('Joylashuvni aniqlab bo‘lmadi').css('color', 'red')
+        );
+    }
+
+    // DOM elementlar va hodisalar
+    $('#sendBtn').click(() => sendMessage($('#messageInput').val().trim()));
+    $('#sendLocationBtn').click(sendLocation);
+    $('#messageInput').keypress(e => { if(e.which === 13) $('#sendBtn').click(); });
+
+    // Sahifa tayyor bo‘lganda xabarlarni yuklash va pollingni boshlash
+    $(document).ready(function() {
+        if (serviceId) {
+            loadMessages();
+            pollInterval = setInterval(loadMessages, 5000);
+        } else {
+            $('#chatMessages').html('<div class="alert alert-warning">Xabar yuborish uchun xizmat maʼlumoti mavjud emas.</div>');
+        }
+    });
+
+    // Sahifa yopilganda pollingni to‘xtatish
+    $(window).on('beforeunload', function() {
+        if (pollInterval) clearInterval(pollInterval);
+    });
+</script>
+{% endblock %}

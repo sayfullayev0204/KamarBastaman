@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">Xizmatni tahrirlash</div>
+            <div class="card-body">
+                <form method="post" id="serviceForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_category" class="form-label">Kategoriya</label>
+                        {{ form.category }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_subcategory" class="form-label">Subkategoriya</label>
+                        {{ form.subcategory }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_title" class="form-label">Sarlavha</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_description" class="form-label">Tavsif</label>
+                        {{ form.description }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="id_price" class="form-label">Narxi</label>
+                            {{ form.price }}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_price_type" class="form-label">Narx turi</label>
+                            {{ form.price_type }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_address" class="form-label">Manzil</label>
+                        {{ form.address }}
+                    </div>
+
+                    <!-- ALOQA MA'LUMOTLARI BLOKI (qo‘shilgan) -->
+                    <div class="border-top pt-3 mt-3">
+                        <h5 class="mb-3"><i class="fas fa-address-card"></i> Aloqa ma'lumotlari</h5>
+                        <div class="mb-3">
+                            <label for="id_contact_phone" class="form-label">Telefon raqam</label>
+                            {{ form.contact_phone }}
+                            <div class="form-text">Mijozlar siz bilan bog‘lanishi uchun telefon raqam</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="id_contact_telegram" class="form-label">Telegram username</label>
+                                {{ form.contact_telegram }}
+                                <div class="form-text">@ belgisiz faqat username</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_contact_whatsapp" class="form-label">WhatsApp raqam</label>
+                                {{ form.contact_whatsapp }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success mt-3">Yangilash</button>
+                    <a href="{% url 'my_services' %}" class="btn btn-secondary mt-3">Bekor qilish</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Kategoriya o‘zgarganda subkategoriyalarni yuklash
+    $('#id_category').change(function() {
+        var catId = $(this).val();
+        if (catId) {
+            $.ajax({
+                url: "{% url 'ajax_load_subcategories' %}",
+                data: { 'category_id': catId },
+                dataType: 'json',
+                success: function(data) {
+                    var select = $('#id_subcategory');
+                    select.empty();
+                    select.append('<option value="">---------</option>');
+                    $.each(data, function(index, subcat) {
+                        select.append('<option value="' + subcat.id + '">' + subcat.name + '</option>');
+                    });
+                }
+            });
+        } else {
+            $('#id_subcategory').html('<option value="">---------</option>');
+        }
+    });
+});
+</script>
+{% endblock %}

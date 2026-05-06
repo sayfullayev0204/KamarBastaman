@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <div class="card-header bg-secondary text-white d-flex justify-content-between">
+        <span>Mening xizmatlarim</span>
+        <a href="{% url 'service_create' %}" class="btn btn-sm btn-light">+ Yangi xizmat</a>
+    </div>
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead>
+                <tr><th>Sarlavha</th><th>Kategoriya</th><th>Narxi</th><th>Holati</th><th>Amallar</th></tr>
+            </thead>
+            <tbody>
+                {% for s in services %}
+                <tr>
+                    <td>{{ s.title }}</td>
+                    <td>{{ s.category.name }}</td>
+                    <td>{{ s.price }} so‘m</td>
+                    <td>
+                        <span class="badge bg-{% if s.status == 'active' %}success{% else %}danger{% endif %}">
+                            {{ s.get_status_display }}
+                        </span>
+                        {% if s.tariff == 'pro' %}<span class="badge bg-warning">PRO</span>{% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'service_edit' s.pk %}" class="btn btn-sm btn-primary">Tahrirlash</a>
+                        <a href="{% url 'service_delete' s.pk %}" class="btn btn-sm btn-danger">O‘chirish</a>
+                        {% if s.tariff == 'simple' %}
+                        <a href="{% url 'activate_pro' s.pk %}" class="btn btn-sm btn-warning">Pro ga o‘tkazish</a>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- Chat Modal (har bir xizmat uchun alohida) -->
+                <div class="modal fade" id="chatModal{{ s.pk }}" tabindex="-1" aria-labelledby="chatModalLabel{{ s.pk }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title" id="chatModalLabel{{ s.pk }}">
+                                    <i class="fas fa-comment-dots"></i> {{ s.title }} - Chat
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="chatMessages{{ s.pk }}" class="chat-container" style="height: 350px; overflow-y: auto; background: #f8f9fa; border-radius: 10px; padding: 10px;">
+                                    <div class="text-center text-muted">Xabarlar yuklanmoqda...</div>
+                                </div>
+                                <hr>
+                                <div class="input-group mb-2">
+                                    <input type="text" id="messageInput{{ s.pk }}" class="form-control" placeholder="Xabar yozing...">
+                                    <button class="btn btn-primary send-msg" data-service-id="{{ s.pk }}">Yuborish</button>
+                                    <button class="btn btn-secondary send-location" data-service-id="{{ s.pk }}" title="Joylashuv yuborish">
+                                        <i class="fas fa-location-dot"></i>
+                                    </button>
+                                </div>
+                                <div id="locationStatus{{ s.pk }}" class="small text-muted"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <tr><td colspan="5" class="text-center">Siz hali xizmat joylamagansiz.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .chat-container .message {
+        max-width: 75%;
+        margin-bottom: 10px;
+        clear: both;
+        padding: 8px 12px;
+        border-radius: 18px;
+    }
+    .chat-container .sent {
+        float: right;
+        background-color: #0d6efd;
+        color: white;
+        border-radius: 18px 18px 0 18px;
+    }
+    .chat-container .received {
+        float: left;
+        background-color: #e9ecef;
+        color: #212529;
+        border-radius: 18px 18px 18px 0;
+    }
+    .chat-container small {
+        font-size: 0.7rem;
+        display: block;
+        margin-top: 5px;
+        opacity: 0.8;
+    }
+    .location-marker {
+        cursor: pointer;
+        color: #0d6efd;
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // Har bir chat modal ochilganda xabarlarni yuklash
+    $('.modal').on('show.bs.modal', function() {
+        var modal = $(this);
+        var serviceId = modal.attr('id').replace('chatModal', '');
+        var container = $('#chatMessages' + serviceId);
+        var opponentId = null; // javob yozish uchun suhbatdoshni saqlaymiz
+
+        function loadMessages() {
+            $.ajax({
+                url: `/service/${serviceId}/chat/messages/`,
+                method: 'GET',
+                success: function(messages) {
+                    if (messages.length === 0) {
+                        container.html('<div class="text-center text-muted">Hozircha hech qanday xabar yo‘q.</div>');
+                        return;
+                    }
+                    var html = '';
+                    messages.forEach(msg => {
+                        var isSent = (msg.sender_id == {{ user.id }});
+                        var msgClass = isSent ? 'sent' : 'received';
+                        var content = msg.is_location ?
+                            `<span class="location-marker" data-lat="${msg.latitude}" data-lon="${msg.longitude}">
+                                <i class="fas fa-map-marker-alt"></i> Joylashuvni xaritada ko‘rish
+                            </span>` :
+                            msg.message;
+                        html += `
+                            <div class="message ${msgClass}">
+                                ${content}
+                                <small>${msg.created_at}</small>
+                            </div>
+                        `;
+                        // Suhbatdoshni aniqlash (joriy foydalanuvchi bo'lmagan)
+                        if (!opponentId && msg.sender_id != {{ user.id }}) {
+                            opponentId = msg.sender_id;
+                        } else if (!opponentId && msg.receiver_id != {{ user.id }}) {
+                            opponentId = msg.receiver_id;
+                        }
+                    });
+                    container.html(html);
+                    container.scrollTop(container[0].scrollHeight);
+                    // Lokatsiya xabarlariga click hodisasi
+                    $('.location-marker').off('click').on('click', function() {
+                        var lat = $(this).data('lat');
+                        var lon = $(this).data('lon');
+                        if (lat && lon) {
+                            window.open(`https://yandex.uz/maps/?pt=${lon},${lat}&z=17&l=map`, '_blank');
+                        }
+                    });
+                },
+                error: function() {
+                    container.html('<div class="alert alert-danger">Xabarlarni yuklashda xatolik</div>');
+                }
+            });
+        }
+
+        // Xabar yuborish
+        function sendMessage(serviceId, message, isLocation = false, lat = null, lon = null) {
+            if (!message && !isLocation) return;
+            if (!opponentId) {
+                alert("Suhbatdosh aniqlanmadi. Avval xabar kelishi kerak.");
+                return;
+            }
+            $.ajax({
+                url: `/service/${serviceId}/chat/send/`,
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                data: {
+                    message: message,
+                    is_location: isLocation,
+                    latitude: lat,
+                    longitude: lon,
+                    receiver_id: opponentId
+                },
+                success: function() {
+                    $('#messageInput' + serviceId).val('');
+                    loadMessages();
+                },
+                error: function(xhr) {
+                    alert('Xabar yuborilmadi: ' + (xhr.responseJSON?.error || 'Server xatosi'));
+                }
+            });
+        }
+
+        // Geolokatsiya yuborish
+        function sendUserLocation(serviceId) {
+            if (!navigator.geolocation) {
+                $('#locationStatus' + serviceId).text('Brauzeringiz geolokatsiyani qo‘llab-quvvatlamaydi.');
+                return;
+            }
+            $('#locationStatus' + serviceId).text('Joylashuv aniqlanmoqda...');
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    sendMessage(serviceId, '', true, pos.coords.latitude, pos.coords.longitude);
+                    $('#locationStatus' + serviceId).text('Joylashuv yuborildi!');
+                    setTimeout(() => $('#locationStatus' + serviceId).text(''), 3000);
+                },
+                function() {
+                    $('#locationStatus' + serviceId).text('Joylashuvni aniqlab bo‘lmadi. Ruxsat berilganligini tekshiring.');
+                    setTimeout(() => $('#locationStatus' + serviceId).text(''), 5000);
+                }
+            );
+        }
+
+        // Load initial messages when modal opens
+        loadMessages();
+        // Setup polling (har 5 sekund)
+        var interval = setInterval(loadMessages, 5000);
+
+        // Modal yopilganda polling ni to‘xtatish
+        modal.on('hide.bs.modal', function() {
+            clearInterval(interval);
+        });
+
+        // Tugmalarni ulash
+        modal.find('.send-msg').off('click').on('click', function() {
+            var msg = $('#messageInput' + serviceId).val().trim();
+            if (msg) sendMessage(serviceId, msg);
+        });
+        modal.find('.send-location').off('click').on('click', function() {
+            sendUserLocation(serviceId);
+        });
+        modal.find('#messageInput' + serviceId).off('keypress').on('keypress', function(e) {
+            if (e.which === 13) modal.find('.send-msg').click();
+        });
+    });
+</script>
+{% endblock %}
