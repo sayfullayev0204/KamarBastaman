@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # kamarbastaman.uz — Ko'p tarmoqli Xizmatlar Agregatori
 
 ## 🚀 Loyiha haqida
@@ -87,3 +88,6 @@ python manage.py runserver
 - **Ko'p tillilik:** django-parler (TranslatableModel)
 - **Ma'lumotlar bazasi:** SQLite (PostgreSQL uchun settings.py ni o'zgartiring)
 - **Frontend:** Vanilla HTML/CSS (responsive)
+=======
+# KamarBastaman
+>>>>>>> 6d62ea9ba8656b9d017e3382bd98d03be14315c5
